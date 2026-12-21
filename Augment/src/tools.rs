@@ -103,7 +103,7 @@ impl Tools {
         use templates::create::client::execute::execute;
         use templates::create::client::request::Frame as Request;
         use templates::create::server::response::Frame as Answer;
-        let request = Request { template, relay: None };
+        let request = Request { template, relay: None, via: None };
         let answered = self
             .daemon
             .open(client, "the tool template", |handle| {
@@ -128,7 +128,7 @@ impl Tools {
         use agents::get::client::execute::execute;
         use agents::get::client::request::Frame as Request;
         use agents::get::server::response::Frame as Answer;
-        let request = Request { agent: named(agent), relay: None };
+        let request = Request { agent: named(agent), relay: None, via: None };
         let answered = self
             .daemon
             .open(client, "the agent", |handle| {
@@ -154,7 +154,7 @@ impl Tools {
         use agents::edit::client::execute::execute;
         use agents::edit::client::request::Frame as Request;
         use agents::edit::server::response::{Frame as Answer, ToolRefusal};
-        let request = Request { agent: named(agent), patch: vec![operation], relay: None };
+        let request = Request { agent: named(agent), patch: vec![operation], relay: None, via: None };
         let answered = self
             .daemon
             .open(client, "the agent", |handle| {
