@@ -103,7 +103,7 @@ impl Tools {
         use templates::create::client::execute::execute;
         use templates::create::client::request::Frame as Request;
         use templates::create::server::response::Frame as Answer;
-        let request = Request { template, relay: None, via: None };
+        let request = Request { template, relay: None };
         let answered = self
             .daemon
             .open(client, "the tool template", |handle| {
@@ -128,7 +128,7 @@ impl Tools {
         use agents::get::client::execute::execute;
         use agents::get::client::request::Frame as Request;
         use agents::get::server::response::Frame as Answer;
-        let request = Request { agent: named(agent), relay: None, via: None };
+        let request = Request { agent: named(agent), relay: None };
         let answered = self
             .daemon
             .open(client, "the agent", |handle| {
@@ -137,8 +137,9 @@ impl Tools {
             })
             .await?;
         match answered {
-            Answer::Found(record) => Ok(Had { listed: record.tools.into_keys().collect(), declared: record.dependencies }),
-            Answer::NotFound => Err("the daemon has no record of the agent this tool is of".to_string()),
+            Answer::Found(agents::list::server::response::Item::Agent(record)) => Ok(Had { listed: record.tools.into_keys().collect(), declared: record.dependencies }),
+            // An agent deleted, still held elsewhere, is not had.
+            Answer::Found(agents::list::server::response::Item::Deleted(_)) | Answer::NotFound => Err("the daemon has no record of the agent this tool is of".to_string()),
             Answer::Forbidden => Err("the daemon does not let this tool read the agent it is of".to_string()),
             Answer::Error(error) => Err(format!("the daemon could not read the agent: {}", error.0)),
         }
@@ -154,7 +155,7 @@ impl Tools {
         use agents::edit::client::execute::execute;
         use agents::edit::client::request::Frame as Request;
         use agents::edit::server::response::{Frame as Answer, ToolRefusal};
-        let request = Request { agent: named(agent), patch: vec![operation], relay: None, via: None };
+        let request = Request { agent: named(agent), patch: vec![operation], relay: None };
         let answered = self
             .daemon
             .open(client, "the agent", |handle| {
