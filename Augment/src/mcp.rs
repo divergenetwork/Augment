@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, SecondsFormat, Utc};
-use diverge_sdk::daemon::endpoints::tools::templates::Template;
+use diverge_sdk::civilization::endpoints::tools::templates::Template;
 use rmcp::model::{CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation, JsonObject, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool};
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
@@ -36,11 +36,11 @@ pub struct Nothing {}
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Install {
-    /// The id of a tool template the daemon has: 64 lowercase
+    /// The id of a tool template the civilization has: 64 lowercase
     /// hexadecimal characters. Not given with `template`.
     #[serde(default)]
     pub template_id: Option<String>,
-    /// A tool template, written out: it is made where the daemon has
+    /// A tool template, written out: it is made where the civilization has
     /// none like it. Not given with `template_id`.
     #[serde(default)]
     pub template: Option<Template>,
@@ -63,14 +63,14 @@ pub fn all() -> Vec<Tool> {
         tool::<Install>(
             "install",
             "Give the agent that calls this a tool, which it has from then on, as it has any tool: its MCP tools are there at once, named `<server>_<tool>`, where `<server>` is the name the tool's own server gives itself. \
-             The tool is named one of two ways, and not both. `template_id` is the id of a tool template the daemon has, 64 lowercase hexadecimal characters. `template` is a tool template written out: `image`, its `digest` and optionally `references`, the registries that hold it; `extra_memory` and `extra_disk`, bytes beyond the image's own; and `arguments`, what the tool is made with, as its image's schema says. It may also say a `provider`, mounts and `expose`, as the daemon's own templates do. A template written out is made on the daemon where it has none like it, and found where it has: a template's id is a hash of what it says. Nothing is ever deleted. \
+             The tool is named one of two ways, and not both. `template_id` is the id of a tool template the civilization has, 64 lowercase hexadecimal characters. `template` is a tool template written out: `image`, its `digest` and optionally `references`, the registries that hold it; `extra_memory` and `extra_disk`, bytes beyond the image's own; and `arguments`, what the tool is made with, as its image's schema says. It may also say a `provider`, mounts and `expose`, as the civilization's own templates do. A template written out is made on the civilization where it has none like it, and found where it has: a template's id is a hash of what it says. Nothing is ever deleted. \
              Answers `template`, the id; `created`, whether a template was made; and `added`, whether the agent was given the tool now. Where the agent has a tool of that template already, `added` is false and nothing changes: the call is no failure. A tool is this tool's own, to `list` and to `uninstall`, only where this tool gave it: one the agent had already, from a person or from its own image, stays theirs. \
-             It fails where `template` is no tool template, and where the daemon has no template of `template_id`.",
+             It fails where `template` is no tool template, and where the civilization has no template of `template_id`.",
         ),
         tool::<Uninstall>(
             "uninstall",
             "Take off a tool this tool installed, by `template_id`, its template's id, as `list` gives it. Only what `install` gave is taken off: a tool the agent has from anyone else, or from its own image, is refused. One that someone else took off already is this tool's no longer, and is refused too. \
-             The tool's MCP tools are gone from the agent at once. A tool no agent has any more is gone with its container and what it kept, which cannot be undone; its template stays on the daemon. An agent in the middle of a call into that tool keeps it: that is this tool's error, and it is asked again once the call is answered. \
+             The tool's MCP tools are gone from the agent at once. A tool no agent has any more is gone with its container and what it kept, which cannot be undone; its template stays on the civilization. An agent in the middle of a call into that tool keeps it: that is this tool's error, and it is asked again once the call is answered. \
              Answers `template`, the id, and `uninstalled`, true; and `still_has`, true, where the agent's image declares the same template, and so the agent has the tool still.",
         ),
         tool::<Nothing>(
@@ -89,8 +89,8 @@ fn time(time: DateTime<Utc>) -> String {
 /// `written` is `template` as it was written, where it was.
 fn what(install: Install, written: Option<&Value>) -> Result<What, String> {
     match (install.template_id, install.template) {
-        (Some(_), Some(_)) => Err("`template_id` and `template` are not given together: one names a template the daemon has, the other writes one out".to_string()),
-        (None, None) => Err("one of `template_id` and `template` is given: the id of a tool template the daemon has, or a tool template written out".to_string()),
+        (Some(_), Some(_)) => Err("`template_id` and `template` are not given together: one names a template the civilization has, the other writes one out".to_string()),
+        (None, None) => Err("one of `template_id` and `template` is given: the id of a tool template the civilization has, or a tool template written out".to_string()),
         (Some(id), None) => Ok(What::Id(id)),
         (None, Some(template)) => {
             if let Some(unknown) = written.and_then(Value::as_object).and_then(|members| members.keys().find(|member| !MEMBERS.contains(&member.as_str()))) {
@@ -241,7 +241,7 @@ mod tests {
         let listed = called("list", json!({})).await.expect("a list");
         assert_eq!(listed["tools"][0]["template"], json!(id));
         assert!(listed["tools"][0]["installed"].as_str().is_some_and(|installed| installed.ends_with('Z')) && listed["tools"].as_array().is_some_and(|tools| tools.len() == 1));
-        // A template that is none, and an id the daemon has no template of.
+        // A template that is none, and an id the civilization has no template of.
         assert!(called("install", json!({ "template": { "digest": "sha256:aa" } })).await.expect_err("no template").contains("is a tool template"));
         assert!(called("install", json!({ "template_id": "cd".repeat(32) })).await.expect_err("no such id").contains("has no tool template of the id"));
         assert_eq!(called("uninstall", json!({ "template_id": id })).await, Ok(json!({ "template": id, "uninstalled": true })));

@@ -1,20 +1,20 @@
 //! `POST /register`: the registration, once, and what the tool asks of
-//! the daemon.
+//! the civilization.
 
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use diverge_sdk::container_proxy::inside::register::request::Request;
 use diverge_sdk::container_proxy::inside::register::response::Response;
-use diverge_sdk::daemon::key;
+use diverge_sdk::civilization::key;
 use diverge_sdk::shared::containers::request::Which;
-use diverge_sdk::shared::permission::{Grant, Reach, agents, daemons, tools_templates, volumes};
+use diverge_sdk::shared::permission::{Grant, Reach, agents, civilizations, tools_templates, volumes};
 use serde_json::{Value, json};
 
 use crate::arguments::Arguments;
 use crate::state::Shared;
 
-/// What the tool asks of the daemon, and nothing else:
+/// What the tool asks of the civilization, and nothing else:
 ///
 /// 1. **To make a tool template**, which is what installing a tool
 ///    from a template written out begins with.
@@ -25,9 +25,9 @@ use crate::state::Shared;
 ///    tools the agent lists: see [`installed`](crate::installed).
 /// 4. **To mount any volume.** A template that mounts a volume is made
 ///    only by one who may mount it.
-/// 5. **To have any daemon it has a record of serve a request.** A
-///    template that mounts a volume of another daemon's is made only
-///    by one who may use that daemon. The program uses it for nothing
+/// 5. **To have any civilization it has a record of serve a request.** A
+///    template that mounts a volume of another civilization's is made only
+///    by one who may use that civilization. The program uses it for nothing
 ///    else, and the leave itself is wider than that use.
 ///
 /// It asks to delete nothing, and for nothing over any other agent.
@@ -37,12 +37,12 @@ fn permissions() -> Vec<Grant> {
         Grant::ToolsTemplates(tools_templates::Permission::Attach { actions: vec![tools_templates::Attach::Attach, tools_templates::Attach::Detach], within: tools_templates::Within::Any, agents: agents::Within::Attached }),
         Grant::Agents(agents::Permission::Over { actions: vec![agents::Over::Get], within: agents::Within::Attached }),
         Grant::Volumes(volumes::Permission::Over { actions: vec![volumes::Over::Mount], within: Reach::Any }),
-        Grant::Daemons(daemons::Permission::Over { actions: vec![daemons::Over::Relay], within: Reach::Any }),
+        Grant::Civilizations(civilizations::Permission::Over { actions: vec![civilizations::Over::Relay], within: Reach::Any }),
     ]
 }
 
 /// The agent a registration says this tool is of: the one it installs
-/// tools on. Its image's scope is `instance`, so the daemon registers
+/// tools on. Its image's scope is `instance`, so the civilization registers
 /// every tool of it with an agent as its owner, and the other arm is
 /// never taken: it is there because the owner is read from a value
 /// that has other shapes.
@@ -91,7 +91,7 @@ mod tests {
                 { "tools_templates": { "actions": ["attach", "detach"], "within": "any", "agents": "attached" } },
                 { "agents": { "actions": ["get"], "within": "attached" } },
                 { "volumes": { "actions": ["mount"], "within": "any" } },
-                { "daemons": { "actions": ["relay"], "within": "any" } },
+                { "civilizations": { "actions": ["relay"], "within": "any" } },
             ])
         );
         // It deletes nothing, and changes no agent but in the tools it has.

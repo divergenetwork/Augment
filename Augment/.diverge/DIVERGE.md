@@ -22,12 +22,12 @@ Lets an agent give itself tools. The agent installs a tool on itself,
 by a tool template's id or by a whole template, and takes off again
 what it installed.
 
-It has not been run against a live daemon yet.
+It has not been run against a live civilization yet.
 
 ## Before you start
 
 **An agent with Augment can come to have any tool.** It may install
-any tool template your daemon has, and make a template of any tool
+any tool template your civilization has, and make a template of any tool
 image. Give Augment only to an agent you would give every tool to.
 
 ## Setting it up
@@ -60,7 +60,7 @@ An agent sees each tool as `augment_<name>`.
 A tool the agent installs is on the agent's record, as one you give it
 with `agents edit` is, and the agent has it at once.
 
-- **A template written out is created on your daemon** where there is
+- **A template written out is created on your civilization** where there is
   none like it. Augment never deletes a template: one the agent made
   stays until you delete it.
 - **Augment takes off only what it installed.** A tool you gave the
@@ -74,12 +74,12 @@ with `agents edit` is, and the agent has it at once.
 ## What it is allowed to do
 
 - To create tool templates.
-- To give the agent that has it any tool template on the daemon, and
+- To give the agent that has it any tool template on the civilization, and
   to take one off it. It changes no other agent.
 - To read that agent's record.
-- To mount any volume, and to use any record of another daemon
+- To mount any volume, and to use any record of another civilization
   (`relay`). A template that mounts a volume, or a volume of another
-  daemon's, is created only by one allowed both. Augment uses them for
+  civilization's, is created only by one allowed both. Augment uses them for
   nothing else.
 
 It deletes nothing.
@@ -94,7 +94,7 @@ the agent, and are taken off with `agents edit`.
 
 | what you see | why, and what to do |
 |---|---|
-| `install` says the daemon has no tool template of the id | The id is of no template on this daemon. Have the agent give the template written out, or create it with `tools templates create` |
+| `install` says the civilization has no tool template of the id | The id is of no template on this civilization. Have the agent give the template written out, or create it with `tools templates create` |
 | `install` answers `"added": false` | The agent has that tool already. Nothing was changed, and the tool is not Augment's to uninstall |
 | `uninstall` says Augment did not install the tool | It came from you or from the agent's image, or someone took it off since. Take it off with `agents edit` |
 | `uninstall` says a call into the tool is unanswered | The agent is in the middle of using that tool. Have it uninstall once the call is answered |

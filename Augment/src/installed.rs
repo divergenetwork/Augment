@@ -4,7 +4,7 @@
 //! The rules:
 //!
 //! 1. **A tool is installed by its template's id, or by a template
-//!    written out.** One written out is made on the daemon where it
+//!    written out.** One written out is made on the civilization where it
 //!    has none like it, and found where it has: see
 //!    [`tools`](crate::tools). Augment makes templates, and never
 //!    deletes one.
@@ -27,8 +27,8 @@
 //! 7. **One thing is done at a time.** A second call waits for the
 //!    first, so that what is checked is what is acted on.
 
-use diverge_sdk::daemon::endpoints::tools::templates::Template;
-use diverge_sdk::daemon::key;
+use diverge_sdk::civilization::endpoints::tools::templates::Template;
+use diverge_sdk::civilization::key;
 
 use crate::state::Shared;
 use crate::store::Installed;
@@ -37,7 +37,7 @@ use crate::tools::{Had, Refused};
 /// What a tool is installed by: rule 1.
 #[derive(Debug, Clone, PartialEq)]
 pub enum What {
-    /// A template the daemon has, by its id.
+    /// A template the civilization has, by its id.
     Id(String),
     /// A template written out.
     Template(Box<Template>),
@@ -63,7 +63,7 @@ pub fn is_id(id: &str) -> bool {
 
 /// That `id` is no template's id.
 fn not_an_id(id: &str) -> String {
-    format!("`template_id` is a tool template's id, 64 lowercase hexadecimal characters, and {id:?} is not: the daemon has no template of it")
+    format!("`template_id` is a tool template's id, 64 lowercase hexadecimal characters, and {id:?} is not: the civilization has no template of it")
 }
 
 /// The agent this tool is of.
@@ -110,7 +110,7 @@ pub async fn install(state: &Shared, what: What) -> Result<Done, String> {
     if let Err(refused) = state.tools.give(&state.client, agent, &template).await {
         let _ = state.store.forget(&state.client, &template).await;
         return Err(match refused {
-            Refused::NoTemplate => format!("the daemon has no tool template of the id {template}: nothing was installed. A template is made by giving `template`, written out, in place of `template_id`"),
+            Refused::NoTemplate => format!("the civilization has no tool template of the id {template}: nothing was installed. A template is made by giving `template`, written out, in place of `template_id`"),
             other => format!("the tool was not installed: {other}"),
         });
     }
@@ -190,7 +190,7 @@ mod tests {
         // The same template is the same id: found, nothing made, and the agent has it already.
         assert_eq!(install(&state, written("sha256:aa")).await, Ok(Done { template: id.clone(), created: false, added: false }));
         assert_eq!(*fake.changes.lock().expect("changes"), [format!("+{id}")]);
-        // One the daemon has already, from anyone: found, and given.
+        // One the civilization has already, from anyone: found, and given.
         let other = template("sha256:bb");
         fake.make(other.clone()).expect("made by someone else");
         assert_eq!(install(&state, written("sha256:bb")).await, Ok(Done { template: id_of(&other), created: false, added: true }));
@@ -198,17 +198,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_tool_is_installed_by_an_id_the_daemon_has_a_template_of_and_by_no_other() {
+    async fn a_tool_is_installed_by_an_id_the_civilization_has_a_template_of_and_by_no_other() {
         let (state, fake) = faked();
         let (id, _) = fake.make(template("sha256:aa")).expect("made");
         assert_eq!(install(&state, What::Id(format!("  {id} "))).await, Ok(Done { template: id.clone(), created: false, added: true }));
         assert_eq!(kept(&state), std::slice::from_ref(&id));
-        // An id the daemon has no template of: refused, and nothing kept of it.
+        // An id the civilization has no template of: refused, and nothing kept of it.
         let unknown = "cd".repeat(32);
         let refused = install(&state, What::Id(unknown.clone())).await.expect_err("no such template");
         assert!(refused.contains("has no tool template of the id") && refused.contains("nothing was installed"), "{refused}");
         assert_eq!((kept(&state), listed(&fake)), (vec![id.clone()], vec![id.clone()]));
-        // What is no id at all is refused before the daemon is asked to give anything.
+        // What is no id at all is refused before the civilization is asked to give anything.
         assert!(install(&state, What::Id("my-tool".to_string())).await.expect_err("not an id").contains("is not"));
         assert_eq!(fake.changes.lock().expect("changes").len(), 1);
     }
@@ -238,7 +238,7 @@ mod tests {
         let (state, fake) = faked();
         let (mine, _) = fake.make(template("sha256:aa")).expect("made");
         install(&state, What::Id(mine.clone())).await.expect("installed");
-        // In the middle of a call into it: refused by the daemon, and nothing changes.
+        // In the middle of a call into it: refused by the civilization, and nothing changes.
         *fake.refusal.lock().expect("refusal") = Some(Refused::Active);
         let refused = uninstall(&state, &mine).await.expect_err("active");
         assert!(refused.contains("unanswered") && refused.contains("Nothing was done"), "{refused}");
@@ -302,7 +302,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_tool_the_daemon_would_not_give_is_not_kept() {
+    async fn a_tool_the_civilization_would_not_give_is_not_kept() {
         let (state, fake) = faked();
         let (id, _) = fake.make(template("sha256:aa")).expect("made");
         *fake.refusal.lock().expect("refusal") = Some(Refused::Forbidden);

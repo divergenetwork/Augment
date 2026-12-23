@@ -1,30 +1,30 @@
-//! The daemon, as this tool asks of it: a tool template made, the
+//! The civilization, as this tool asks of it: a tool template made, the
 //! tools its agent has read, and one given to the agent or taken from
 //! it.
 //!
 //! The rules:
 //!
 //! 1. **A template is named by what it says.** Its id is a hash of it,
-//!    so making one the daemon has already makes nothing, and answers
-//!    the same id. The daemon says which it was.
+//!    so making one the civilization has already makes nothing, and answers
+//!    the same id. The civilization says which it was.
 //! 2. **An agent has a tool two ways**: its record lists the tool's
 //!    template, or its image declares it. Only what its record lists
 //!    is given and taken here.
 //! 3. **Giving and taking are a change to what the agent's record
-//!    lists**, of one template, by its id. The daemon judges it by
+//!    lists**, of one template, by its id. The civilization judges it by
 //!    this tool's leave to give and take tools, so the agent is
 //!    changed in or out of a run alike.
-//! 4. **What the daemon would not do is said as it said it**: see
+//! 4. **What the civilization would not do is said as it said it**: see
 //!    [`Refused`].
 
 use diverge_sdk::container_proxy::inside::Client;
-use diverge_sdk::daemon::endpoints::agents;
-use diverge_sdk::daemon::endpoints::tools::templates::{self, Template};
-use diverge_sdk::daemon::key;
-use diverge_sdk::daemon::patch::Operation;
-use diverge_sdk::daemon::reference;
+use diverge_sdk::civilization::endpoints::agents;
+use diverge_sdk::civilization::endpoints::tools::templates::{self, Template};
+use diverge_sdk::civilization::key;
+use diverge_sdk::civilization::patch::Operation;
+use diverge_sdk::civilization::reference;
 
-use crate::daemon::Daemon;
+use crate::civilization::Civilization;
 
 /// The tools an agent has: rule 2.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -47,15 +47,15 @@ impl Had {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refused {
     /// The agent has a call or a read into that tool unanswered: the
-    /// daemon takes no tool from an agent in the middle of one.
+    /// civilization takes no tool from an agent in the middle of one.
     Active,
-    /// The daemon does not let this tool do it.
+    /// The civilization does not let this tool do it.
     Forbidden,
-    /// The daemon has no tool template of that id.
+    /// The civilization has no tool template of that id.
     NoTemplate,
-    /// The daemon has no such agent.
+    /// The civilization has no such agent.
     NoAgent,
-    /// Anything else, in the daemon's words.
+    /// Anything else, in the civilization's words.
     Failed(String),
 }
 
@@ -63,9 +63,9 @@ impl std::fmt::Display for Refused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Refused::Active => f.write_str("the agent has a call or a read into that tool unanswered, and a tool is not taken from an agent in the middle of one: ask again once it is answered"),
-            Refused::Forbidden => f.write_str("the daemon does not let this tool give its agent that tool, or take it"),
-            Refused::NoTemplate => f.write_str("the daemon has no tool template of that id"),
-            Refused::NoAgent => f.write_str("the daemon has no record of the agent this tool is of"),
+            Refused::Forbidden => f.write_str("the civilization does not let this tool give its agent that tool, or take it"),
+            Refused::NoTemplate => f.write_str("the civilization has no tool template of that id"),
+            Refused::NoAgent => f.write_str("the civilization has no record of the agent this tool is of"),
             Refused::Failed(why) => f.write_str(why),
         }
     }
@@ -81,13 +81,13 @@ fn path(id: &str) -> String {
     format!("/tools/{id}")
 }
 
-/// What the tools are asked of: the daemon, or in a test, a fake.
+/// What the tools are asked of: the civilization, or in a test, a fake.
 #[derive(Default)]
 pub struct Tools {
-    /// The daemon, over the connection kept.
-    daemon: Daemon,
-    /// A fake, which a test plays the daemon's part through: asked in
-    /// the daemon's place, where there is one.
+    /// The civilization, over the connection kept.
+    civilization: Civilization,
+    /// A fake, which a test plays the civilization's part through: asked in
+    /// the civilization's place, where there is one.
     #[cfg(test)]
     fake: Option<std::sync::Arc<fake::Fake>>,
 }
@@ -105,7 +105,7 @@ impl Tools {
         use templates::create::server::response::Frame as Answer;
         let request = Request { template, relay: None };
         let answered = self
-            .daemon
+            .civilization
             .open(client, "the tool template", |handle| {
                 let request = request.clone();
                 async move { execute(&handle, &request).await }
@@ -114,8 +114,8 @@ impl Tools {
         match answered {
             Answer::Created(id) => Ok((id, true)),
             Answer::Exists(id) => Ok((id, false)),
-            Answer::Forbidden => Err("the daemon does not let this tool make that tool template: it mounts a volume, or names a daemon, that this tool may not use".to_string()),
-            Answer::Error(error) => Err(format!("the daemon did not make the tool template: {}", error.0)),
+            Answer::Forbidden => Err("the civilization does not let this tool make that tool template: it mounts a volume, or names a civilization, that this tool may not use".to_string()),
+            Answer::Error(error) => Err(format!("the civilization did not make the tool template: {}", error.0)),
         }
     }
 
@@ -130,7 +130,7 @@ impl Tools {
         use agents::get::server::response::Frame as Answer;
         let request = Request { agent: named(agent), relay: None };
         let answered = self
-            .daemon
+            .civilization
             .open(client, "the agent", |handle| {
                 let request = request.clone();
                 async move { execute(&handle, &request).await }
@@ -139,9 +139,9 @@ impl Tools {
         match answered {
             Answer::Found(agents::list::server::response::Item::Agent(record)) => Ok(Had { listed: record.tools.into_keys().collect(), declared: record.dependencies }),
             // An agent deleted, still held elsewhere, is not had.
-            Answer::Found(agents::list::server::response::Item::Deleted(_)) | Answer::NotFound => Err("the daemon has no record of the agent this tool is of".to_string()),
-            Answer::Forbidden => Err("the daemon does not let this tool read the agent it is of".to_string()),
-            Answer::Error(error) => Err(format!("the daemon could not read the agent: {}", error.0)),
+            Answer::Found(agents::list::server::response::Item::Deleted(_)) | Answer::NotFound => Err("the civilization has no record of the agent this tool is of".to_string()),
+            Answer::Forbidden => Err("the civilization does not let this tool read the agent it is of".to_string()),
+            Answer::Error(error) => Err(format!("the civilization could not read the agent: {}", error.0)),
         }
     }
 
@@ -157,7 +157,7 @@ impl Tools {
         use agents::edit::server::response::{Frame as Answer, ToolRefusal};
         let request = Request { agent: named(agent), patch: vec![operation], relay: None };
         let answered = self
-            .daemon
+            .civilization
             .open(client, "the agent", |handle| {
                 let request = request.clone();
                 async move { execute(&handle, &request).await }
@@ -171,12 +171,12 @@ impl Tools {
                 Some(ToolRefusal::Forbidden) => Refused::Forbidden,
                 Some(ToolRefusal::NotFound) => Refused::NoTemplate,
                 Some(ToolRefusal::Error(error)) => Refused::Failed(error.0.to_string()),
-                None => Refused::Failed("the daemon did not say what came of it".to_string()),
+                None => Refused::Failed("the civilization did not say what came of it".to_string()),
             }),
             Answer::NotFound => Err(Refused::NoAgent),
             Answer::Forbidden => Err(Refused::Forbidden),
             Answer::Active => Err(Refused::Active),
-            Answer::InUse => Err(Refused::Failed("the daemon says a name is taken, and no name was given".to_string())),
+            Answer::InUse => Err(Refused::Failed("the civilization says a name is taken, and no name was given".to_string())),
             Answer::Error(error) => Err(Refused::Failed(error.0.to_string())),
         }
     }
@@ -194,7 +194,7 @@ impl Tools {
     }
 }
 
-/// The daemon's part, played by a test.
+/// The civilization's part, played by a test.
 #[cfg(test)]
 pub mod fake {
     use std::collections::BTreeSet;
@@ -203,11 +203,11 @@ pub mod fake {
 
     use super::*;
 
-    /// A daemon with one agent, whose tools the test sets and reads,
+    /// A civilization with one agent, whose tools the test sets and reads,
     /// and the tool templates it has.
     #[derive(Default)]
     pub struct Fake {
-        /// The templates the daemon has, by id.
+        /// The templates the civilization has, by id.
         pub templates: Mutex<BTreeSet<String>>,
         /// What the agent's record lists.
         pub listed: Mutex<Vec<String>>,
@@ -226,7 +226,7 @@ pub mod fake {
     }
 
     /// The id the fake names a template by: the same for the same
-    /// template, and 64 hexadecimal characters, as the daemon's is.
+    /// template, and 64 hexadecimal characters, as the civilization's is.
     pub fn id_of(template: &Template) -> String {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         serde_json::to_string(template).expect("JSON").hash(&mut hasher);
@@ -234,7 +234,7 @@ pub mod fake {
     }
 
     impl Tools {
-        /// What asks `fake`, and no daemon.
+        /// What asks `fake`, and no civilization.
         pub fn of(fake: Arc<Fake>) -> Tools {
             Tools { fake: Some(fake), ..Tools::default() }
         }
@@ -251,12 +251,12 @@ pub mod fake {
         /// The agent's tools, or that they cannot be read.
         pub fn had(&self) -> Result<Had, String> {
             if *held(&self.unreadable) {
-                return Err("the daemon could not read the agent: it is not there".to_string());
+                return Err("the civilization could not read the agent: it is not there".to_string());
             }
             Ok(Had { listed: held(&self.listed).clone(), declared: held(&self.declared).clone() })
         }
 
-        /// One change, or its refusal: a template the daemon has none
+        /// One change, or its refusal: a template the civilization has none
         /// of is not given.
         pub fn change(&self, id: &str, operation: &Operation) -> Result<(), Refused> {
             if let Some(refused) = held(&self.refusal).take() {
