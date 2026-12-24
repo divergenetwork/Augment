@@ -92,7 +92,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "augment"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "axum",
  "chrono",
@@ -566,9 +566,9 @@ dependencies = [
 
 [[package]]
 name = "diverge-sdk"
-version = "1.1.1"
+version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3dfc1235a4d6719af4bb6cca54a53e8a9a3b0d84e521bc3a51ddfd2cb204b2de"
+checksum = "e3a21b724634f0fcc48ced5ff7d5213863ab7943594a6f98083b9c5caf972bad"
 dependencies = [
  "aes-gcm",
  "axum",
@@ -595,7 +595,6 @@ dependencies = [
  "sha2",
  "tokio",
  "tokio-tungstenite 0.30.0",
- "uuid",
  "windows-sys 0.61.2",
  "x25519-dalek",
  "zeroize",
