@@ -137,9 +137,8 @@ impl Tools {
             })
             .await?;
         match answered {
-            Answer::Found(agents::list::server::response::Item::Agent(record)) => Ok(Had { listed: record.tools.into_keys().collect(), declared: record.dependencies }),
-            // An agent deleted, still held elsewhere, is not had.
-            Answer::Found(agents::list::server::response::Item::Deleted(_)) | Answer::NotFound => Err("the civilization has no record of the agent this tool is of".to_string()),
+            Answer::Found(record) => Ok(Had { listed: record.tools.into_keys().collect(), declared: record.dependencies }),
+            Answer::NotFound => Err("the civilization has no record of the agent this tool is of".to_string()),
             Answer::Forbidden => Err("the civilization does not let this tool read the agent it is of".to_string()),
             Answer::Error(error) => Err(format!("the civilization could not read the agent: {}", error.0)),
         }
