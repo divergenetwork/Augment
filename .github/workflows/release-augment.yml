@@ -1,7 +1,7 @@
 # Releases Augment's image, `augment`, to registry.diverge.network, by hand:
 # Actions, this workflow, Run workflow.
 #
-# Its version is the `version` of `Augment/Cargo.toml`. It is tagged with
+# Its version is the `version` of `Cargo.toml`. It is tagged with
 # that and with `latest`. What it does is `release-image.yml`.
 
 name: release augment
@@ -23,5 +23,5 @@ jobs:
     uses: ./.github/workflows/release-image.yml
     with:
       image: augment
-      folder: Augment
+      folder: .
       namespace: diverge
